@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대쉬보드 (only for CEO) — 초안</title>
+<style>
+:root{
+  --bg:#f3f4f6; --panel:#ffffff; --line:#e3e6eb; --line2:#cfd4db;
+  --fg:#1d2430; --muted:#6b7380; --navy:#1f3a68; --blue:#2f6fd6; --blue-l:#e8f0fd;
+  --hl:#fff6c7; --hl2:#ffe27a; --red:#d64545; --down:#2a62c9; --green:#1f8a5b; --green-l:#e6f5ee;
+  --orange:#e8892c; --orange-l:#fdf0e3; --shadow:0 1px 2px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}
+/* header */
+.top{background:#0b0d12;color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.top h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.3px}
+.top h1 small{font-size:14px;font-weight:400;color:#aab2c0;margin-left:6px}
+.meta{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:#1b2030;border:1px solid #2c3346;border-radius:8px;padding:6px 12px;min-width:120px}
+.chip span{display:block;font-size:11px;color:#9aa3b5}
+.chip b{font-size:16px;font-weight:600}
+.chip .ok{color:#5fd39a}.chip .bad{color:#ff8a8a}
+.draft{background:#fff6c7;color:#6b5400;font-size:12px;padding:8px 24px;border-bottom:1px solid #f1e2a0}
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:16px 24px 32px}
+@media (max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ph h2{margin:0;font-size:15px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:8px}
+.ph h2::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--navy)}
+.tag{font-size:11px;font-weight:500;border-radius:999px;padding:1px 8px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.tag.real{border-color:#9fd6bb;color:var(--green);background:var(--green-l)}
+.note{font-size:11.5px;color:var(--muted);margin:0}
+.sub{font-size:13px;font-weight:700;color:var(--fg);margin:6px 0 0}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+select,.btn{font:inherit;font-size:12px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;background:#fff;color:var(--fg);cursor:pointer}
+select{padding-right:22px}
+.btn:hover{background:#f4f6f9}
+.btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.scroll{overflow:auto}
+/* tables */
+table.t{border-collapse:collapse;width:100%;font-size:12px}
+.t th,.t td{border:1px solid var(--line);padding:4px 6px;white-space:nowrap}
+.t th{background:var(--hl);font-weight:600;text-align:center;color:#4a3f00}
+.t thead tr:first-child th.y26{background:#fde8d9;color:#7a3e12}
+.t thead tr:first-child th.y25{background:#e3ecf8;color:#1f3a68}
+.t td.n{text-align:right;font-variant-numeric:tabular-nums}
+.t td.c{text-align:center}
+.t tr.tot td{background:var(--hl2);font-weight:700}
+.t tr.st td{background:var(--hl);font-weight:600}
+.t tr.click{cursor:pointer}
+.t tr.click:hover td{background:#eef3fc}
+.t tr.detail td{background:#f7f9fc;color:#4b5563;font-size:11.5px}
+.up{color:var(--red)}.dn{color:var(--down)}
+.pos{color:var(--red)}.neg{color:var(--down)}
+.caret{display:inline-block;width:12px;color:var(--muted)}
+#st1-t,#vina-t{font-size:11px}
+#st1-t th,#st1-t td,#vina-t th,#vina-t td{padding:3px 4px}
+/* kpi */
+.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpi{flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fafbfc}
+.kpi span{display:block;font-size:11px;color:var(--muted)}
+.kpi b{font-size:18px;font-weight:700}
+/* chart */
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line2);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:6px 10px;font-size:12px;white-space:nowrap;z-index:5}
+.tip b{display:block;margin-bottom:2px}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--blue);vertical-align:middle;margin-right:4px}
+.legend i.d{border-top:2px dashed #7b8494}
+/* bars */
+.bars{display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:96px 1fr 40px;gap:8px;align-items:center;font-size:12px}
+.bar .l{color:#4b5563;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .tr{display:block;height:8px;background:#edf0f4;border-radius:4px;overflow:hidden}
+.bar .f{display:block;height:100%;background:var(--blue);border-radius:4px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+/* progress cell */
+.pc{position:relative}
+.pc .pb{display:block;position:absolute;left:0;top:0;bottom:0;background:rgba(47,111,214,.12)}
+.pc span{position:relative}
+.pc.full .pb{background:rgba(31,138,91,.14)}
+.pc.zero{color:#b3b9c3}
+/* map */
+.mapwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:520px){.mapwrap{grid-template-columns:1fr}}
+.tiles{position:relative;width:100%;aspect-ratio:4/6.2}
+.tile{position:absolute;width:23.5%;height:15.2%;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(0,0,0,.06);transition:transform .12s}
+.tile:hover{transform:scale(1.05);z-index:2}
+.tile small{font-size:11px;opacity:.85}
+.tile b{font-size:15px}
+.checks{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.checks .row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.checks .row > em{font-style:normal;color:var(--muted);width:52px;flex:none}
+.checks label{display:inline-flex;gap:3px;align-items:center;cursor:pointer;white-space:nowrap}
+/* calendar */
+.cal{display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:11px}
+.cal .h{background:#eef1f6;font-weight:600;text-align:center;padding:5px 2px;border-bottom:1px solid var(--line)}
+.cal .h.today{background:var(--navy);color:#fff}
+.cal .tm{background:#fafbfc;color:var(--muted);text-align:center;padding:6px 2px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cal .cell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;min-height:64px}
+.ct{border-radius:6px;padding:4px 5px;background:var(--blue-l);border:1px solid #cfdcf5;cursor:pointer;margin-bottom:3px}
+.ct:hover{border-color:var(--blue)}
+.ct b{display:block;font-size:11px;color:var(--navy)}
+.ct code{display:block;font-family:ui-monospace,Consolas,monospace;font-size:9.5px;color:#4b5563;line-height:1.35}
+.ct.done{background:var(--green-l);border-color:#bfe3d0}
+.ct.done b{color:var(--green)}
+.ct.late{background:var(--orange-l);border-color:#f3cfa8}
+.ct.late b{color:#9a5310}
+/* products */
+.prods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.prods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pd{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;cursor:pointer;font-size:10.5px}
+.pd:hover{border-color:var(--blue)}
+.pd .hd{background:#fff3b0;padding:2px 5px;display:flex;justify-content:space-between;font-weight:600;color:#4a3f00}
+.pd .hd b{color:var(--navy)}
+.pd .img{background:#f6f7f9;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.pd .img svg{width:70%;height:70%}
+.pd table{width:100%;border-collapse:collapse}
+.pd td{padding:1px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pd td:last-child{text-align:right}
+/* emp */
+.big{font-size:32px;font-weight:800;letter-spacing:-.5px}
+.stack{height:12px;border-radius:6px;overflow:hidden;display:flex;background:#edf0f4}
+.stack i{display:block;height:100%}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:720px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.mh h3{margin:0;font-size:16px;color:var(--navy)}
+.mb{padding:14px 18px}
+.x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1}
+.foot{padding:0 24px 24px;color:var(--muted);font-size:11.5px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>대쉬보드 <small>only for CEO</small></h1>
+  <div class="meta">
+    <div class="chip"><span>기준일자</span><b id="h-date">2026.12.03 (목)</b></div>
+    <div class="chip"><span>원/달러 환율</span><b class="num" id="h-fx">1,330.00</b></div>
+    <div class="chip"><span>기획환율</span><b class="num" id="h-plan">1,400.00</b></div>
+    <div class="chip"><span>기획 대비</span><b class="num" id="h-gap">—</b></div>
+  </div>
+</header>
+<div class="draft">초안 화면입니다. <b>실데이터</b> 표시가 붙은 칸(환율·법인카드·차입금)과 원본 이미지에 있던 숫자를 제외한 값은 화면 구성을 보여주기 위한 <b>예시</b>이며, ERP 연동(데이터 업로드) 시 실제 값으로 교체됩니다.</div>
+
+<main class="grid">
+
+  <!-- 1. 월별 매출과 목표 -->
+  <section class="panel" id="p-sales">
+    <div class="ph"><h2>2026년 월별 매출과 목표</h2>
+      <div class="ctrl"><span class="tag">예시</span><button class="btn" id="sales-toggle">표로 보기</button></div></div>
+    <div class="kpis">
+      <div class="kpi"><span>누적 매출 (1~11월)</span><b class="num" id="s-act">—</b></div>
+      <div class="kpi"><span>누적 목표</span><b class="num" id="s-tgt">—</b></div>
+      <div class="kpi"><span>목표 달성률</span><b class="num" id="s-rate">—</b></div>
+    </div>
+    <div class="legend"><span><i></i>실적</span><span><i class="d"></i>목표</span><span>단위: 억원 · 점을 누르면 세부 항목이 열립니다</span></div>
+    <div class="chart" id="sales-chart"></div>
+    <div class="scroll" id="sales-table" hidden></div>
+    <p class="note">※ 전무님께서 보고 계시는 매출 일일 실적 dash board 화면과 동일하게 구현</p>
+  </section>
+
+  <!-- 2. 법인계좌현황 -->
+  <section class="panel" id="p-acct">
+    <div class="ph"><h2>법인계좌현황</h2><span class="tag">예시</span></div>
+    <p class="note">단위: 백만원 · 은행명을 누르면 계좌별 내역을 펼치거나 접습니다</p>
+    <div class="scroll"><table class="t" id="acct-t"></table></div>
+    <div class="kpis">
+      <div class="kpi"><span>현재잔액 합계</span><b class="num" id="a-now">—</b></div>
+      <div class="kpi"><span>당일 순입출금</span><b class="num" id="a-net">—</b></div>
+    </div>
+    <p class="note">※ 구체적인 관련 집행내용은 현재 ERP 미반영으로 인해 별도 추가 개발이 필요함</p>
+  </section>
+
+  <!-- 3. 법인카드 / 투자손익 / 차입 -->
+  <section class="panel" id="p-card">
+    <div class="ph"><h2>법인카드현황</h2><span class="tag real">실데이터</span></div>
+    <p class="note">항목을 누르면 세부 카드 내역이 팝업으로 열립니다 (카드별 내역은 예시)</p>
+    <div class="scroll"><table class="t" id="card-t"></table></div>
+    <div class="ph" style="margin-top:6px"><h2>투자손익현황</h2><span class="tag">예시</span></div>
+    <div class="scroll"><table class="t" id="inv-t"></table></div>
+    <div class="ph" style="margin-top:6px"><h2>차입현황</h2><span class="tag real">실데이터</span></div>
+    <div class="kpis">
+      <div class="kpi"><span>달러 차입금</span><b class="num" id="d-usd">—</b></div>
+      <div class="kpi"><span>원화 환산 (현재 환율)</span><b class="num" id="d-krw">—</b></div>
+    </div>
+    <p class="note" id="d-sens"></p>
+    <p class="note">※ 하게된다면 ERP별도 개발 필요함(데이터 업로드)</p>
+  </section>
+
+  <!-- 4. 소진율 연차/시즌 -->
+  <section class="panel" id="p-st1">
+    <div class="ph"><h2>소진율 (연차·시즌별)</h2><span class="tag">이미지 수치</span></div>
+    <p class="note">브랜드 총계 · 단위: PCS, 백만원 (VAT+) · 시즌을 누르면 브랜드별 세부내역이 드롭다운으로 열립니다 (세부내역은 예시)</p>
+    <div class="scroll"><table class="t" id="st1-t"></table></div>
+    <p class="note">※ 하게된다면 ERP별도 개발 필요함(데이터 업로드) / 클릭시 세부내역 drop-down 형태로 화면구현</p>
+  </section>
+
+  <!-- 5. 소진율 생산형태 -->
+  <section class="panel" id="p-st2">
+    <div class="ph"><h2>소진율 (생산형태별)</h2>
+      <div class="ctrl">
+        <select id="st2-year" aria-label="기획년도"><option>2026</option><option>2025</option></select>
+        <select id="st2-season" aria-label="시즌"><option>WINTER</option><option>FALL</option><option>SUMMER</option><option>SPRING</option></select>
+      </div></div>
+    <p class="sub" id="st2-title">* 2026 WINTER 소진율</p>
+    <p class="note">2026.11.29 기준 · 금액: 백만원 · 위탁, 사은품 제외 / 시장사입 포함 / 전년 동일자</p>
+    <div class="scroll"><table class="t" id="st2-t"></table></div>
+    <p class="note">자료출처 : 생산판매현황 · <span id="st2-src">2026 WINTER는 이미지 수치, 그 외 시즌은 예시</span></p>
+  </section>
+
+  <!-- 6. 매장현황 -->
+  <section class="panel" id="p-store">
+    <div class="ph"><h2>매장현황</h2><span class="tag">예시</span></div>
+    <div class="checks" id="store-checks">
+      <div class="row"><em>전체</em><label><input type="checkbox" data-g="all" checked> 전체</label></div>
+      <div class="row"><em>브랜드</em>
+        <label><input type="checkbox" data-g="b" value="쉬즈미스" checked> 쉬즈미스</label>
+        <label><input type="checkbox" data-g="b" value="리스트" checked> 리스트</label>
+        <label><input type="checkbox" data-g="b" value="시스티나" checked> 시스티나</label></div>
+      <div class="row"><em>유통</em>
+        <label><input type="checkbox" data-g="c" value="백화점" checked> 백화점</label>
+        <label><input type="checkbox" data-g="c" value="아울렛" checked> 아울렛</label>
+        <label><input type="checkbox" data-g="c" value="쇼핑몰" checked> 쇼핑몰</label>
+        <label><input type="checkbox" data-g="c" value="직영가두점" checked> 직영가두점</label>
+        <label><input type="checkbox" data-g="c" value="팩토리아울렛" checked> 팩토리아울렛</label>
+        <label><input type="checkbox" data-g="c" value="대리점" checked> 대리점</label></div>
+    </div>
+    <div class="mapwrap">
+      <div class="tiles" id="tiles" aria-label="지역별 매장 수 지도"></div>
+      <div>
+        <div class="kpis"><div class="kpi"><span>선택 매장 수</span><b class="num" id="m-total">—</b></div></div>
+        <p class="sub">유통형태별</p>
+        <div class="bars" id="m-ch"></div>
+        <p class="sub">브랜드별</p>
+        <div class="bars" id="m-br"></div>
+      </div>
+    </div>
+    <p class="note">지도상에 매장 현황 표기 · 지역 칸을 누르면 상세가 열립니다 (실제 개발 시 지도 API로 매장 위치 핀 표시 가능)</p>
+  </section>
+
+  <!-- 7. 투입진척율 -->
+  <section class="panel" id="p-input">
+    <div class="ph"><h2>투입진척율</h2><span class="tag">이미지 수치</span></div>
+    <p class="note">단위: % · 작지투입 / 자재투입 / 메인패키지</p>
+    <div class="scroll"><table class="t" id="in-t"></table></div>
+  </section>
+
+  <!-- 8. 입고진척율 -->
+  <section class="panel" id="p-recv">
+    <div class="ph"><h2>입고진척율</h2><span class="tag">이미지 수치</span></div>
+    <p class="note">단위: % · 서류(반입)기준 vs ERP기준</p>
+    <div class="scroll"><table class="t" id="rc-t"></table></div>
+    <p class="note">서류기준과 ERP기준 차이가 큰 시즌은 ERP 입고 처리 지연 여부 확인 필요</p>
+  </section>
+
+  <!-- 9. 컨테이너 반입일정 -->
+  <section class="panel" id="p-cont">
+    <div class="ph"><h2>물류센터 컨테이너 반입일정</h2>
+      <div class="ctrl"><span class="tag">예시</span><button class="btn" id="wk-prev">◀</button><b id="wk-label" style="font-size:12px"></b><button class="btn" id="wk-next">▶</button></div></div>
+    <p class="note" id="wk-sub"></p>
+    <div class="cal" id="cal"></div>
+    <p class="note">파랑: 예정 · 초록: 반입완료 · 주황: 지연 · 칸을 누르면 컨테이너 상세가 열립니다</p>
+  </section>
+
+  <!-- 10. 주간 베스트 -->
+  <section class="panel" id="p-best">
+    <div class="ph"><h2>주간 베스트(BEST) 상품</h2><span class="tag">예시</span></div>
+    <div class="ctrl">
+      <select id="b-year" aria-label="기획년도"><option value="2026">기획년도 : 2026</option></select>
+      <select id="b-season" aria-label="시즌"><option value="W">시즌 : WINTER</option><option value="F">시즌 : FALL</option></select>
+      <select id="b-brand" aria-label="브랜드"><option value="ALL">브랜드 : 전체</option><option>SHESMISS</option><option>LIST</option><option>SISTINA</option></select>
+    </div>
+    <p class="note">11/26~12/02 판매 기준 · 상품을 누르면 상세가 열립니다 · 실제 개발 시 상품 이미지는 ERP 이미지로 연결</p>
+    <div class="prods" id="prods"></div>
+  </section>
+
+  <!-- 11. 전사 직원 현황 -->
+  <section class="panel" id="p-emp">
+    <div class="ph"><h2>전사 직원 현황</h2><span class="tag">이미지 수치</span></div>
+    <p class="note">재직 인원 · 2026-12-03 기준</p>
+    <div style="display:flex;align-items:baseline;gap:8px"><span class="big num">390</span><span class="note">명 · 본사 조직 377 / 그 외 13</span></div>
+    <div class="kpis">
+      <div class="kpi" style="background:#eef3fc"><span>기간 입사</span><b class="num" style="color:var(--blue)">+21</b></div>
+      <div class="kpi" style="background:#fdf3ea"><span>기간 퇴사</span><b class="num" style="color:var(--orange)">-0</b></div>
+    </div>
+    <p class="sub">본부별</p>
+    <div class="bars" id="emp-bars"></div>
+    <p class="sub">사원구분</p>
+    <div class="stack"><i style="width:97.2%;background:var(--blue)"></i><i style="width:2.8%;background:var(--orange)"></i></div>
+    <div class="legend" style="justify-content:space-between"><span><i style="border-color:var(--blue)"></i>정규직 379</span><span><i style="border-color:var(--orange)"></i>정규직 외 11</span></div>
+    <p class="note">평균 근속 <b>3.1년</b> · 평균 연령 <b>35.8세</b></p>
+  </section>
+
+  <!-- 12. 인동비나 -->
+  <section class="panel" id="p-vina">
+    <div class="ph"><h2>인동비나 주요 현황</h2><span class="tag">이미지 수치</span></div>
+    <p class="note">인동비나 작성 : 선적기준 · 금액 USD · <span style="background:#fde3d3;padding:0 6px;border-radius:3px">추정</span> 10~12월</p>
+    <div class="kpis">
+      <div class="kpi"><span>연간 생산량</span><b class="num" id="v-q">—</b></div>
+      <div class="kpi"><span>연간 매출액</span><b class="num" id="v-s">—</b></div>
+      <div class="kpi"><span>연간 영업이익률</span><b class="num" id="v-r">—</b></div>
+    </div>
+    <p class="sub">월별 영업이익 (USD)</p>
+    <div class="chart" id="vina-chart"></div>
+    <div class="scroll"><table class="t" id="vina-t"></table></div>
+  </section>
+
+</main>
+<p class="foot">본 화면은 CEO 대쉬보드 기획용 초안입니다. 각 패널의 ※ 표시는 원본 기획서 메모이며, 실제 구현 시 ERP 데이터 업로드 또는 연동 개발이 필요합니다.</p>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mh"><h3 id="m-title"></h3><button class="x" id="m-x" aria-label="닫기">×</button></div><div class="mb" id="m-body"></div></div></div>
+
+<script>
+(function(){
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const k in attrs){ if(k==='class') e.className=attrs[k]; else if(k==='html') e.innerHTML=attrs[k]; else if(k.startsWith('on')) e.addEventListener(k.slice(2),attrs[k]); else e.setAttribute(k,attrs[k]); } kids.flat().forEach(c=>{ if(c==null) return; e.append(c.nodeType?c:document.createTextNode(c)); }); return e; };
+const nf = (v,d=0) => Number(v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (v,d=1) => Number(v).toFixed(d)+'%';
+const sgn = v => (v>0?'+':'')+nf(v);
+function rng(seed){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+const SVGNS='http://www.w3.org/2000/svg';
+const sv = (tag, attrs={}) => { const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e; };
+
+/* modal */
+const modal=$('#modal');
+function openModal(title, body){ $('#m-title').textContent=title; const b=$('#m-body'); b.replaceChildren(body); modal.classList.add('open'); }
+$('#m-x').onclick=()=>modal.classList.remove('open');
+modal.addEventListener('click',e=>{ if(e.target===modal) modal.classList.remove('open'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') modal.classList.remove('open'); });
+function tableOf(head, rows, numCols=[]){ const t=el('table',{class:'t'}); t.append(el('thead',{},el('tr',{},head.map(h=>el('th',{},h))))); const tb=el('tbody'); rows.forEach(r=>{ const tr=el('tr',{class:r._cls||''}); r.forEach((c,i)=>tr.append(el('td',{class:numCols.includes(i)?'n':''},c))); tb.append(tr); }); t.append(tb); return el('div',{class:'scroll'},t); }
+
+/* ---------- base (실데이터) ---------- */
+const BASE={ fx:1330, plan:1400, debtUSD:11768758 };
+const gap=BASE.fx-BASE.plan;
+$('#h-gap').textContent=(gap>0?'+':'')+nf(gap)+'원';
+$('#h-gap').className='num '+(gap<=0?'ok':'bad');
+
+/* ---------- 1. sales ---------- */
+const months=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const SALES={ act:[245,220,262,258,255,226,190,201,266,292,310,null], tgt:[250,215,270,262,252,222,195,205,275,297,318,332] };
+(function(){
+  const accA=SALES.act.reduce((a,v)=>a+(v||0),0), accT=SALES.tgt.slice(0,11).reduce((a,v)=>a+v,0);
+  $('#s-act').textContent=nf(accA)+'억'; $('#s-tgt').textContent=nf(accT)+'억';
+  const r=accA/accT*100; $('#s-rate').textContent=pct(r); $('#s-rate').style.color=r>=100?'var(--green)':'var(--orange)';
+  const box=$('#sales-chart'); const W=560,H=230,m={l:34,r:40,t:14,b:26};
+  const x=i=>m.l+i*(W-m.l-m.r)/11, y=v=>m.t+(H-m.t-m.b)*(1-v/350);
+  const s=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'2026년 월별 매출 실적과 목표 꺾은선 그래프'});
+  [0,100,200,300].forEach(v=>{ s.append(sv('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:'#eceff3'})); const t=sv('text',{x:m.l-6,y:y(v)+4,'text-anchor':'end','font-size':10,fill:'#8a92a0'}); t.textContent=v; s.append(t); });
+  months.forEach((mo,i)=>{ const t=sv('text',{x:x(i),y:H-8,'text-anchor':'middle','font-size':10,fill:'#8a92a0'}); t.textContent=mo; s.append(t); });
+  const path=(arr)=>arr.map((v,i)=>v==null?'':`${i===0||arr[i-1]==null?'M':'L'}${x(i)},${y(v)}`).join('');
+  s.append(sv('path',{d:path(SALES.tgt),fill:'none',stroke:'#7b8494','stroke-width':1.6,'stroke-dasharray':'5 4'}));
+  s.append(sv('path',{d:path(SALES.act),fill:'none',stroke:'#2f6fd6','stroke-width':2.4}));
+  const tip=el('div',{class:'tip',hidden:''}); box.append(tip);
+  SALES.act.forEach((v,i)=>{ if(v==null) return;
+    const c=sv('circle',{cx:x(i),cy:y(v),r:i===10?5:3.5,fill:i===10?'#2f6fd6':'#fff',stroke:'#2f6fd6','stroke-width':2,style:'cursor:pointer'});
+    const hit=sv('circle',{cx:x(i),cy:y(v),r:12,fill:'transparent',style:'cursor:pointer',tabindex:0});
+    const show=()=>{ const rt=SALES.act[i]/SALES.tgt[i]*100; tip.replaceChildren(el('b',{},`2026년 ${months[i]}`),`실적 ${nf(v)}억 · 목표 ${nf(SALES.tgt[i])}억`,el('br'),`달성률 ${pct(rt)}`); tip.hidden=false; const bw=box.clientWidth/W; let lx=x(i)*bw+10; if(lx+170>box.clientWidth) lx=x(i)*bw-180; tip.style.left=lx+'px'; tip.style.top=(y(v)*bw-10)+'px'; };
+    hit.addEventListener('mouseenter',show); hit.addEventListener('focus',show);
+    hit.addEventListener('mouseleave',()=>tip.hidden=true); hit.addEventListener('blur',()=>tip.hidden=true);
+    hit.addEventListener('click',()=>salesDetail(i));
+    s.append(c,hit);
+  });
+  const lt=sv('text',{x:x(10)+8,y:y(SALES.act[10])+4,'font-size':10,fill:'#2f6fd6','font-weight':700}); lt.textContent='실적'; s.append(lt);
+  const lg=sv('text',{x:x(11)+6,y:y(SALES.tgt[11])+4,'font-size':10,fill:'#7b8494'}); lg.textContent='목표'; s.append(lg);
+  box.append(s);
+  // table view
+  const rows=months.map((mo,i)=>[mo, SALES.act[i]==null?'-':nf(SALES.act[i]), nf(SALES.tgt[i]), SALES.act[i]==null?'-':pct(SALES.act[i]/SALES.tgt[i]*100)]);
+  $('#sales-table').append(tableOf(['월','실적(억)','목표(억)','달성률'],rows,[1,2,3]));
+  $('#sales-toggle').onclick=function(){ const t=$('#sales-table'), c=$('#sales-chart'); const show=t.hidden; t.hidden=!show; c.hidden=show; this.textContent=show?'그래프로 보기':'표로 보기'; this.classList.toggle('on',show); };
+})();
+function salesDetail(i){
+  const total=SALES.act[i], R=rng(i+11);
+  const brands=[['쉬즈미스',.5],['리스트',.32],['시스티나',.18]];
+  const chans=[['백화점',.46],['아울렛',.2],['쇼핑몰',.12],['직영가두점',.05],['팩토리아울렛',.07],['대리점',.1]];
+  const split=(arr)=>arr.map(([n,w])=>{ const a=Math.round(total*w*(.94+R()*.12)*10)/10; const t=Math.round(SALES.tgt[i]*w*10)/10; return [n,nf(a,1),nf(t,1),pct(a/t*100)]; });
+  const wrap=el('div',{});
+  wrap.append(el('p',{class:'note'},'예시 데이터 · 단위: 억원'));
+  wrap.append(el('p',{class:'sub'},'브랜드별'), tableOf(['브랜드','실적','목표','달성률'],split(brands),[1,2,3]));
+  wrap.append(el('p',{class:'sub'},'유통형태별'), tableOf(['유통형태','실적','목표','달성률'],split(chans),[1,2,3]));
+  openModal(`2026년 ${months[i]} 매출 세부 항목`, wrap);
+}
+
+/* ---------- 2. accounts ---------- */
+const ACCT={ '국민은행':[[1850.3,45,125],[920.7,15,20],[640.8,170,30],[310.4,185,15]], '씨티은행':[[2240.9,160,65],[780.0,25,135],[415.4,20,75],[128.1,175,135]], '우리은행':[[1320.1,180,35],[1051.0,70,15],[560.6,185,125],[205.1,70,10]] };
+const acctOpen=new Set();
+function drawAcct(){
+  const t=$('#acct-t'); t.replaceChildren();
+  t.append(el('thead',{},el('tr',{},['은행명','계좌정보','전일잔액','입금','출금','현재잔액'].map(h=>el('th',{},h)))));
+  const tb=el('tbody'); const G=[0,0,0,0];
+  for(const bank in ACCT){
+    const rows=ACCT[bank]; const S=[0,0,0,0];
+    rows.forEach(([p,i,o])=>{ S[0]+=p;S[1]+=i;S[2]+=o;S[3]+=p+i-o; });
+    S.forEach((v,k)=>G[k]+=v);
+    const open=acctOpen.has(bank);
+    if(open){
+      rows.forEach(([p,i,o],k)=>{ const tr=el('tr',{});
+        if(k===0) tr.append(el('td',{rowspan:5,class:'c',style:'cursor:pointer;font-weight:600',onclick:()=>{acctOpen.delete(bank);drawAcct();}},el('span',{class:'caret'},'▾'),bank));
+        tr.append(el('td',{class:'c'},'계좌'+'ABCD'[k]), el('td',{class:'n'},nf(p,1)), el('td',{class:'n'},nf(i,1)), el('td',{class:'n'},nf(o,1)), el('td',{class:'n'},nf(p+i-o,1)));
+        tb.append(tr); });
+      tb.append(el('tr',{class:'st'},el('td',{class:'c'},'소계'),...S.map(v=>el('td',{class:'n'},nf(v,1)))));
+    } else {
+      tb.append(el('tr',{class:'st click',onclick:()=>{acctOpen.add(bank);drawAcct();}},el('td',{class:'c'},el('span',{class:'caret'},'▸'),bank),el('td',{class:'c'},'소계 (4계좌)'),...S.map(v=>el('td',{class:'n'},nf(v,1)))));
+    }
+  }
+  tb.append(el('tr',{class:'tot'},el('td',{class:'c',colspan:2},'합계'),...G.map(v=>el('td',{class:'n'},nf(v,1)))));
+  t.append(tb);
+  $('#a-now').textContent=nf(G[3],1)+' 백만원';
+  const net=G[1]-G[2]; $('#a-net').textContent=(net>0?'+':'')+nf(net,1)+' 백만원'; $('#a-net').style.color=net>=0?'var(--red)':'var(--down)';
+}
+acctOpen.add('국민은행'); drawAcct();
+
+/* ---------- 3. cards / invest / debt ---------- */
+const CARDS=[['개인형(법인)',27,75900000],['개인형(개인)',22,14100000],['공용카드(회장님)',8,80000000],['공용카드(자금팀)',9,110000000],['부서카드',3,36000000],['전용카드',6,170000000],['지정카드',3,73000000]];
+(function(){
+  const t=$('#card-t');
+  t.append(el('thead',{},el('tr',{},['구분','수량','총한도','비고'].map(h=>el('th',{},h)))));
+  const tb=el('tbody'); let q=0,l=0;
+  CARDS.forEach(([n,c,lim])=>{ q+=c; l+=lim; tb.append(el('tr',{class:'click',onclick:()=>cardDetail(n,c,lim)},el('td',{},n),el('td',{class:'n'},nf(c)),el('td',{class:'n'},nf(lim)),el('td',{class:'c'},el('span',{class:'note'},'상세 ›')))); });
+  tb.append(el('tr',{class:'tot'},el('td',{class:'c'},'합계'),el('td',{class:'n'},nf(q)),el('td',{class:'n'},nf(l)),el('td',{})));
+  t.append(tb);
+  // invest
+  const INV=[['A증권',1500,1638],['B증권',800,762]];
+  const it=$('#inv-t');
+  it.append(el('thead',{},el('tr',{},['종목','투자액','평가액','평가손익','수익률'].map(h=>el('th',{},h)))));
+  const ib=el('tbody'); let P=0,E=0;
+  INV.forEach(([n,p,e])=>{ P+=p;E+=e; const g=e-p; ib.append(el('tr',{},el('td',{},n),el('td',{class:'n'},nf(p)),el('td',{class:'n'},nf(e)),el('td',{class:'n '+(g>=0?'pos':'neg')},sgn(g)),el('td',{class:'n '+(g>=0?'pos':'neg')},(g>0?'+':'')+pct(g/p*100)))); });
+  ib.append(el('tr',{class:'tot'},el('td',{class:'c'},'합계'),el('td',{class:'n'},nf(P)),el('td',{class:'n'},nf(E)),el('td',{class:'n'},sgn(E-P)),el('td',{class:'n'},(E-P>0?'+':'')+pct((E-P)/P*100))));
+  it.append(ib);
+  it.parentElement.after(el('p',{class:'note'},'단위: 백만원'));
+  // debt
+  $('#d-usd').textContent='$ '+nf(BASE.debtUSD,2);
+  $('#d-krw').textContent=nf(BASE.debtUSD*BASE.fx)+'원';
+  $('#d-sens').textContent=`적용환율 ${nf(BASE.fx,2)}원 (엑셀 =R27*F4) · 기획환율 기준이면 ${nf(BASE.debtUSD*BASE.plan)}원 · 환율 10원 변동 시 약 ${nf(BASE.debtUSD*10)}원 증감`;
+})();
+function cardDetail(name,count,limit){
+  const R=rng(name.length*97+count); const per=Math.round(limit/count/100000)*100000; let left=limit;
+  const depts=['경영지원','영업','기획','디자인','생산개발','상품관리','물류','자금팀'];
+  const rows=[]; let used=0;
+  for(let i=0;i<count;i++){ const lim=i===count-1?left:per; left-=lim; const u=Math.round(lim*(.15+R()*.7)/1000)*1000; used+=u;
+    rows.push([`****-${String(1000+Math.floor(R()*8999))}`, depts[Math.floor(R()*depts.length)], nf(lim), nf(u), nf(lim-u), pct(u/lim*100,0)]); }
+  rows.push(Object.assign(['합계','',nf(limit),nf(used),nf(limit-used),pct(used/limit*100,0)],{_cls:'tot'}));
+  const w=el('div',{}); w.append(el('p',{class:'note'},'카드별 내역은 예시 데이터입니다 · 당월 1일~기준일 사용액 · 단위: 원'), tableOf(['카드번호','사용부서','한도','당월사용','잔여한도','사용률'],rows,[2,3,4,5]));
+  openModal(`법인카드 세부 — ${name} (${count}장)`, w);
+}
+
+/* ---------- 4. sell-through by season ---------- */
+const ST1=[
+ ['봄',581372,76526,351358,36482,222515,5175,60.4,47.7,71.5,46.1,-11.1,1.6],
+ ['여름',1903765,207363,1082581,89351,820304,16033,56.9,43.1,72.0,53.8,-15.1,-10.7],
+ ['가을',603777,74853,294979,30624,309803,6520,48.9,40.9,58.4,50.5,-9.5,-9.6],
+ ['겨울',1376767,259323,280590,40308,1095793,38318,20.4,15.5,28.3,22.3,-7.9,-6.8],
+ ['26년',4465681,618065,2009508,196764,2448415,66046,45.0,31.8,58.3,39.7,-13.3,-7.8,'st'],
+ ['봄',761512,95471,653760,50448,88602,2166,85.9,52.8,89.3,61.4,-3.5,-8.5],
+ ['여름',1639992,160353,1420680,98348,217687,4321,86.6,61.3,87.6,60.5,-1.0,0.8],
+ ['가을',438105,51668,374348,32844,64694,1476,85.4,63.6,83.4,55.7,2.1,7.9],
+ ['겨울',1115817,203202,889824,124370,213153,7694,79.7,61.2,80.9,51.3,-1.2,9.9],
+ ['25년',3955426,510695,3338612,306010,584136,15657,84.4,59.9,84.9,55.8,-0.5,4.1,'st'],
+ ['봄',623362,73242,580711,45901,31524,702,93.2,62.7,97.7,60.3,-4.5,2.4],
+ ['여름',1810610,184196,1665630,114093,112562,2064,92.0,61.9,98.6,62.8,-6.6,-0.9],
+ ['가을',619122,72701,570314,42663,41628,818,92.1,58.7,98.0,59.1,-5.9,-0.4],
+ ['겨울',1644954,277161,1506715,152221,127318,3197,91.6,54.9,97.4,64.4,-5.8,-9.5],
+ ['24년',4698048,607300,4323370,354878,313032,6781,92.0,58.4,98.0,62.6,-6.0,-4.1,'st'],
+ ['총계',13119155,1736060,9671490,857652,3345583,88484,73.7,49.4,80.7,53.0,-6.9,-3.6,'tot']];
+const st1Open=new Set();
+function arrow(v){ return el('span',{class:v>=0?'up':'dn'},(v>=0?'▲':'▽')+Math.abs(v).toFixed(1)+'%'); }
+function drawST1(){
+  const t=$('#st1-t'); t.replaceChildren();
+  t.append(el('thead',{},
+    el('tr',{},['년도시즌','입고수량','입고금액','판매수량','판매금액','재고수량','재고금액(V-)'].map(h=>el('th',{rowspan:2},h)),el('th',{colspan:2},'당해 소진'),el('th',{colspan:2},'전년 동기간'),el('th',{colspan:2},'전년대비')),
+    el('tr',{},['수량소진','금액소진','수량소진','금액소진','수량','금액'].map(h=>el('th',{},h)))));
+  const tb=el('tbody');
+  ST1.forEach((r,idx)=>{
+    const cls=r[13]||'click';
+    const key=idx; const open=st1Open.has(key);
+    const tr=el('tr',{class:cls});
+    const label=cls==='click'?[el('span',{class:'caret'},open?'▾':'▸'),r[0]]:[r[0]];
+    tr.append(el('td',{class:'c'},...label));
+    for(let k=1;k<=6;k++) tr.append(el('td',{class:'n'},nf(r[k])));
+    for(let k=7;k<=10;k++) tr.append(el('td',{class:'n'},pct(r[k])));
+    tr.append(el('td',{class:'n'},arrow(r[11])),el('td',{class:'n'},arrow(r[12])));
+    if(cls==='click') tr.addEventListener('click',()=>{ open?st1Open.delete(key):st1Open.add(key); drawST1(); });
+    tb.append(tr);
+    if(open){
+      const R=rng(idx*31+7);
+      [['SHESMISS',.5],['LIST',.32],['SISTINA',.18]].forEach(([b,w])=>{
+        const f=w*(.92+R()*.16); const q=r[7]+(R()-.5)*8, a=r[8]+(R()-.5)*8, pq=r[9]+(R()-.5)*6, pa=r[10]+(R()-.5)*6;
+        const d=el('tr',{class:'detail'}, el('td',{class:'c'},'└ '+b));
+        [r[1]*f,r[2]*f,r[3]*f,r[4]*f,r[5]*f,r[6]*f].forEach(v=>d.append(el('td',{class:'n'},nf(Math.round(v)))));
+        [q,a,pq,pa].forEach(v=>d.append(el('td',{class:'n'},pct(v))));
+        d.append(el('td',{class:'n'},arrow(q-pq)),el('td',{class:'n'},arrow(a-pa)));
+        tb.append(d);
+      });
+    }
+  });
+  t.append(tb);
+}
+drawST1();
+
+/* ---------- 5. sell-through by production type ---------- */
+const ST2BASE={TOTAL:[[28.3,23.5,18.4,15.0],[30.4,26.4,23.8,21.6],[27.3,16.2,26.3,13.4],[28.8,22.5,20.9,15.8]],
+ SHESMISS:[[30.2,24.8,19.8,15.9],[28.3,23.6,22.1,19.3],[26.6,16.6,25.7,12.7],[29.3,23.0,22.0,16.3]],
+ LIST:[[28.3,24.0,18.7,15.5],[32.8,29.6,25.8,24.4],[26.2,15.4,25.5,13.6],[29.2,23.0,20.9,16.2]],
+ SISTINA:[[22.8,18.4,14.0,11.0],[30.9,29.9,24.5,23.6],[32.0,16.8,30.8,17.6],[26.5,19.5,17.7,12.8]]};
+function drawST2(){
+  const yr=+$('#st2-year').value, se=$('#st2-season').value;
+  const real=yr===2026&&se==='WINTER';
+  const boost={WINTER:0,FALL:32,SUMMER:52,SPRING:58}[se]+(yr===2025?6:0);
+  const R=rng(yr*10+se.length);
+  const data={}; for(const b in ST2BASE) data[b]=ST2BASE[b].map(r=>real?r:r.map(v=>Math.min(99,v+boost*(v/30)+(R()-.5)*4)));
+  $('#st2-title').textContent=`* ${yr} ${se} 소진율`;
+  $('#st2-src').textContent=real?'2026 WINTER는 이미지 수치':'선택한 시즌은 예시 값';
+  const t=$('#st2-t'); t.replaceChildren();
+  t.append(el('thead',{},
+    el('tr',{},el('th',{rowspan:3},'브랜드'),el('th',{rowspan:3},'구분'),el('th',{colspan:4},'소진율')),
+    el('tr',{},el('th',{colspan:2,class:'y25'},String(yr-1)),el('th',{colspan:2,class:'y26'},String(yr))),
+    el('tr',{},['수량','금액','수량','금액'].map(h=>el('th',{},h)))));
+  const tb=el('tbody'); const kinds=['임가공','니트','완사입','합계'];
+  for(const b in data){
+    data[b].forEach((r,k)=>{ const tr=el('tr',{class:k===3?'st':''});
+      if(k===0) tr.append(el('td',{rowspan:4,class:'c',style:'font-weight:700'},b));
+      tr.append(el('td',{class:'c'},kinds[k]));
+      r.forEach((v,j)=>{ const td=el('td',{class:'n'},pct(v)); if(j>=2){ const diff=v-r[j-2]; td.title=`전년 대비 ${diff>=0?'+':''}${diff.toFixed(1)}%p`; if(diff<-5) td.style.color='var(--down)'; } tr.append(td); });
+      tb.append(tr); });
+  }
+  t.append(tb);
+}
+$('#st2-year').onchange=drawST2; $('#st2-season').onchange=drawST2; drawST2();
+
+/* ---------- 6. stores map ---------- */
+const REG=[['인천',0,0,.05],['서울',1,0,.2],['강원',2,0,.03],['경기',1,1,.21],['충북',2,1,.03],['충남',0,2,.04],['세종',1,2,.01],['대전',2,2,.04],['경북',3,2,.04],['전북',1,3,.03],['대구',2,3,.07],['울산',3,3,.03],['광주',0,4,.04],['전남',1,4,.02],['경남',2,4,.05],['부산',3,4,.09],['제주',0,5,.02]];
+const BR={'쉬즈미스':[48,22,14,6,4,31],'리스트':[36,18,11,4,3,12],'시스티나':[21,9,7,2,2,0]};
+const CH=['백화점','아울렛','쇼핑몰','직영가두점','팩토리아울렛','대리점'];
+// allocate stores to regions deterministically
+const STORES=[]; // {brand,ch,reg}
+(function(){ for(const b in BR) BR[b].forEach((n,ci)=>{ let rem=n; const alloc=REG.map(r=>{ const a=Math.floor(n*r[3]); rem-=a; return a; }); const order=REG.map((r,i)=>[i,n*r[3]-Math.floor(n*r[3])]).sort((a,b)=>b[1]-a[1]); for(let k=0;rem>0;k++,rem--) alloc[order[k%order.length][0]]++; alloc.forEach((a,ri)=>{ for(let j=0;j<a;j++) STORES.push({brand:b,ch:CH[ci],reg:REG[ri][0]}); }); }); })();
+function sel(){ const b=[...document.querySelectorAll('#store-checks input[data-g=b]:checked')].map(i=>i.value); const c=[...document.querySelectorAll('#store-checks input[data-g=c]:checked')].map(i=>i.value); return {b,c}; }
+function drawStores(){
+  const {b,c}=sel(); const list=STORES.filter(s=>b.includes(s.brand)&&c.includes(s.ch));
+  $('#m-total').textContent=nf(list.length)+'개';
+  const byReg={}; list.forEach(s=>byReg[s.reg]=(byReg[s.reg]||0)+1);
+  const max=Math.max(1,...Object.values(byReg));
+  const T=$('#tiles'); T.replaceChildren();
+  REG.forEach(([n,x,y])=>{ const v=byReg[n]||0; const a=v/max; const bg=v?`rgba(31,58,104,${.12+a*.78})`:'#f1f3f6';
+    const tl=el('div',{class:'tile',style:`left:${x*25.5}%;top:${y*16.6}%;background:${bg};color:${a>.45?'#fff':'#1d2430'}`,tabindex:0,role:'button','aria-label':`${n} ${v}개`},el('small',{},n),el('b',{class:'num'},String(v)));
+    tl.addEventListener('click',()=>regionDetail(n,list.filter(s=>s.reg===n)));
+    T.append(tl); });
+  const bars=(box,keys,f)=>{ const counts=keys.map(k=>[k,list.filter(s=>s[f]===k).length]); const mx=Math.max(1,...counts.map(x=>x[1])); box.replaceChildren(...counts.map(([k,v])=>el('div',{class:'bar'},el('span',{class:'l'},k),el('span',{class:'tr'},el('span',{class:'f',style:`width:${v/mx*100}%`})),el('span',{class:'v'},nf(v))))); };
+  bars($('#m-ch'),CH,'ch'); bars($('#m-br'),Object.keys(BR),'brand');
+}
+function regionDetail(reg,list){
+  const rows=Object.keys(BR).map(b=>[b,...CH.map(c=>list.filter(s=>s.brand===b&&s.ch===c).length),list.filter(s=>s.brand===b).length]);
+  rows.push(Object.assign(['합계',...CH.map(c=>list.filter(s=>s.ch===c).length),list.length],{_cls:'tot'}));
+  const w=el('div',{}); w.append(el('p',{class:'note'},'현재 체크된 조건 기준 · 예시 데이터'), tableOf(['브랜드',...CH,'합계'],rows,[1,2,3,4,5,6,7]));
+  openModal(`${reg} 매장 현황`, w);
+}
+document.querySelectorAll('#store-checks input').forEach(i=>i.addEventListener('change',e=>{
+  const all=$('#store-checks input[data-g=all]'); const rest=[...document.querySelectorAll('#store-checks input:not([data-g=all])')];
+  if(e.target===all) rest.forEach(r=>r.checked=all.checked); else all.checked=rest.every(r=>r.checked);
+  drawStores(); }));
+drawStores();
+
+/* ---------- 7. input progress ---------- */
+const IN={SPRING:[[100,100,100,98.9,98.9,95.5],[100,100,100,100,100,98.8],[100,100,100,100,100,97.5]],
+ SUMMER:[[61.3,52.9,52.3,57.8,40.8,30.1],[53.1,44.4,43.2,47.6,33.3,28],[55.8,49,51,23.9,15.6,16.5]],
+ FALL:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]], WINTER:[[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]};
+function pcell(v){ const td=el('td',{class:'n pc'+(v>=100?' full':v===0?' zero':'')}); td.append(el('i',{class:'pb',style:`width:${Math.min(100,v)}%`}),el('span',{},String(v))); return td; }
+(function(){
+  const t=$('#in-t');
+  t.append(el('thead',{},
+    el('tr',{},el('th',{rowspan:2},'시즌'),el('th',{rowspan:2},'브랜드'),el('th',{rowspan:2},'구분'),el('th',{colspan:3,class:'y26'},'2027년'),el('th',{colspan:3,class:'y25'},'2026년')),
+    el('tr',{},['작지투입','자재투입','메인패키지','작지투입','자재투입','메인패키지'].map(h=>el('th',{},h)))));
+  const tb=el('tbody');
+  for(const s in IN) IN[s].forEach((r,k)=>{ const tr=el('tr',{});
+    if(k===0) tr.append(el('td',{rowspan:3,class:'c',style:'font-weight:700'},s));
+    tr.append(el('td',{class:'c'},['SHESMISS','LIST','SISTINA'][k]));
+    if(k===0) tr.append(el('td',{rowspan:3,class:'c'},'임가공'));
+    r.forEach(v=>tr.append(pcell(v))); tb.append(tr); });
+  t.append(tb);
+})();
+
+/* ---------- 8. receipt progress ---------- */
+const RC={SPRING:[[100,100,100,100],[100,100,100,100]],SUMMER:[[100,100,100,100],[100,100,100,100]],FALL:[[100,100,100,100],[100,100,100,100]],WINTER:[[98.3,98.6,97.2,96.9],[100,100,98.4,98.4]]};
+(function(){
+  const t=$('#rc-t');
+  t.append(el('thead',{},
+    el('tr',{},el('th',{rowspan:2},'시즌'),el('th',{rowspan:2},'브랜드'),el('th',{rowspan:2},'구분'),el('th',{colspan:2,class:'y26'},'2026년'),el('th',{colspan:2,class:'y25'},'2025년')),
+    el('tr',{},['서류(반입)기준','ERP기준','서류(반입)기준','ERP기준'].map(h=>el('th',{},h)))));
+  const tb=el('tbody');
+  for(const s in RC) RC[s].forEach((r,k)=>{ const tr=el('tr',{});
+    if(k===0) tr.append(el('td',{rowspan:2,class:'c',style:'font-weight:700'},s),el('td',{rowspan:2,class:'c'},'시즌계'));
+    tr.append(el('td',{class:'c'},['임가공','완사입'][k])); r.forEach(v=>tr.append(pcell(v))); tb.append(tr); });
+  t.append(tb);
+})();
+
+/* ---------- 9. container calendar ---------- */
+const VENDORS=['호동안','매경비나','인동비나','메리비나'];
+const PFX=['SWWSTR','AWWJPR','SWHCTQ','TWWJKR','SWWSLR','TWHCTQ','SSRPOQ'];
+const WEEKS=[
+  {label:'11월 4주차',days:['11/23(월)','11/24(화)','11/25(수)','11/26(목)','11/27(금)'],seed:3,done:true},
+  {label:'12월 1주차',days:['11/30(월)','12/01(화)','12/02(수)','12/03(목)','12/04(금)'],seed:9,today:3},
+  {label:'12월 2주차',days:['12/07(월)','12/08(화)','12/09(수)','12/10(목)','12/11(금)'],seed:17}];
+const SLOTS=['09:00','10:00','11:00','13:00'];
+WEEKS.forEach(w=>{ const R=rng(w.seed); w.cells=SLOTS.map((s,si)=>w.days.map((d,di)=>{ if(R()<.12) return null; const n=1+Math.floor(R()*5); const codes=Array.from({length:n},()=>PFX[Math.floor(R()*PFX.length)]+(10000+Math.floor(R()*89999))); let st='plan'; if(w.done||(w.today!=null&&di<w.today)) st='done'; if(w.today!=null&&di===w.today&&si<2) st='done'; if(w.today!=null&&di<w.today&&R()<.12) st='late'; return {v:VENDORS[Math.floor(R()*VENDORS.length)],codes,qty:codes.length*(600+Math.floor(R()*900)),no:['TGHU','MSKU','HDMU','TCLU','SEGU'][Math.floor(R()*5)]+' '+(1000000+Math.floor(R()*8999999)),st}; })); });
+let wk=1;
+function drawCal(){
+  const w=WEEKS[wk]; $('#wk-label').textContent=w.label; $('#wk-sub').textContent=`${w.label}(직거래) 제품 입고 일정(예정) · 40ft x 1 기준`;
+  $('#wk-prev').disabled=wk===0; $('#wk-next').disabled=wk===WEEKS.length-1;
+  const C=$('#cal'); C.replaceChildren(el('div',{class:'h'},'시간'),...w.days.map((d,i)=>el('div',{class:'h'+(w.today===i?' today':'')},d+(w.today===i?' 오늘':''))));
+  SLOTS.forEach((s,si)=>{ C.append(el('div',{class:'tm'},s)); w.days.forEach((d,di)=>{ const c=w.cells[si][di]; const cell=el('div',{class:'cell'});
+    if(c){ const b=el('div',{class:'ct'+(c.st==='done'?' done':c.st==='late'?' late':''),tabindex:0,role:'button'},el('b',{},`${c.v}(40X1)`),...c.codes.slice(0,3).map(x=>el('code',{},x)),c.codes.length>3?el('code',{},`외 ${c.codes.length-3}건`):null);
+      b.addEventListener('click',()=>{ const st={done:'반입완료',plan:'반입예정',late:'지연'}[c.st]; openModal(`${d} ${s} 컨테이너 반입`, tableOf(['항목','내용'],[['협력사',c.v+' (40ft x 1)'],['컨테이너 번호',c.no],['상태',st],['품번 수',c.codes.length+'개'],['예상 수량',nf(c.qty)+' PCS'],['품번',c.codes.join(', ')]],[])); });
+      cell.append(b); }
+    C.append(cell); }); });
+}
+$('#wk-prev').onclick=()=>{ if(wk>0){wk--;drawCal();} }; $('#wk-next').onclick=()=>{ if(wk<WEEKS.length-1){wk++;drawCal();} };
+drawCal();
+
+/* ---------- 10. best products ---------- */
+const GARMENT={
+ pants:'<path d="M30 10h40l4 80H56L50 40 44 90H26z"/>',
+ coat:'<path d="M35 8l15 8 15-8 17 10 8 40-10 3-5-25v58H25V36l-5 25-10-3 8-40z"/><path d="M50 16v76" stroke="rgba(0,0,0,.25)" stroke-width="2" fill="none"/>',
+ knit:'<path d="M36 12q14 8 28 0l20 10 6 34-10 3-6-22v53H32V37l-6 22-10-3 6-34z"/><path d="M38 86h24" stroke="rgba(0,0,0,.2)" stroke-width="3"/>',
+ jacket:'<path d="M36 10l14 10 14-10 18 10 6 34-10 3-6-20v44H28V37l-6 20-10-3 6-34z"/><path d="M50 20v51" stroke="rgba(0,0,0,.25)" stroke-width="2" fill="none"/>',
+ skirt:'<path d="M34 14h32l18 76H16z"/><path d="M34 22h32" stroke="rgba(0,0,0,.2)" stroke-width="3"/>',
+ dress:'<path d="M38 8h24l-2 14 8 12-4 10 18 46H18l18-46-4-10 8-12z"/>'};
+const COLORS=[['#d9c7a7','베이지'],['#2b2b2e','블랙'],['#9aa0a6','그레이'],['#7a2232','버건디'],['#6e6248','카키'],['#e8b4bf','핑크'],['#ece9e2','아이보리'],['#3d4a63','네이비'],['#8c6a4f','브라운']];
+const KINDS=[['pants','팬츠'],['coat','코트'],['knit','니트'],['jacket','재킷'],['skirt','스커트'],['dress','원피스']];
+const BCODE={SHESMISS:'SW',LIST:'TW',SISTINA:'SS'};
+const PRODUCTS=(function(){ const R=rng(42); const out=[]; ['W','F'].forEach(se=>{ for(let i=0;i<36;i++){ const br=['SHESMISS','SHESMISS','LIST','LIST','SISTINA'][Math.floor(R()*5)]; const k=KINDS[Math.floor(R()*KINDS.length)]; const c=COLORS[Math.floor(R()*COLORS.length)]; const price=[89000,129000,159000,189000,249000,329000,389000][Math.floor(R()*7)]; const q=40+Math.floor(R()*400)*(se==='W'?1:.6); const recv=q+Math.floor(R()*500)+80; out.push({se,br,k,c,code:BCODE[br]+['WSLQ','HCTQ','RPOQ','JKRQ','KNTQ'][Math.floor(R()*5)]+(42000+Math.floor(R()*999)),price,q:Math.round(q),recv,cum:Math.round(q*(2+R()*3))}); } }); return out; })();
+function drawBest(){
+  const se=$('#b-season').value, br=$('#b-brand').value;
+  const list=PRODUCTS.filter(p=>p.se===se&&(br==='ALL'||p.br===br)).sort((a,b)=>b.q-a.q).slice(0,20);
+  const box=$('#prods'); box.replaceChildren();
+  list.forEach((p,i)=>{
+    const card=el('div',{class:'pd',tabindex:0,role:'button'});
+    card.append(el('div',{class:'hd'},el('b',{},String(i+1)),el('span',{},p.code)));
+    card.append(el('div',{class:'img',html:`<svg viewBox="0 0 100 100" fill="${p.c[0]}" stroke="rgba(0,0,0,.18)" stroke-width="1.2" aria-label="${p.c[1]} ${p.k[1]}">${GARMENT[p.k[0]]}</svg>`}));
+    const sell=p.cum/(p.recv+p.cum)*100;
+    card.append(el('table',{},el('tr',{},el('td',{},'판매'),el('td',{},nf(p.q))),el('tr',{},el('td',{},'금액'),el('td',{},nf(Math.round(p.q*p.price/1000))+'천')),el('tr',{},el('td',{},'소진'),el('td',{},pct(sell,0)))));
+    card.addEventListener('click',()=>openModal(`${i+1}위 · ${p.code}`, tableOf(['항목','내용'],[['브랜드',p.br],['품명',`${p.c[1]} ${p.k[1]}`],['판매가',nf(p.price)+'원'],['주간 판매수량',nf(p.q)+' PCS'],['주간 판매금액',nf(p.q*p.price)+'원'],['누적 판매수량',nf(p.cum)+' PCS'],['재고수량',nf(p.recv)+' PCS'],['누적 소진율',pct(sell)],['리오더 검토',sell>=60?'검토 필요':'-']],[])));
+    box.append(card);
+  });
+}
+['#b-year','#b-season','#b-brand'].forEach(s=>$(s).onchange=drawBest); drawBest();
+
+/* ---------- 11. employees ---------- */
+const EMP=[['경영지원본부',11],['관리본부',21],['영업본부',99],['기획본부',39],['디자인본부',49],['니트사업본부',19],['생산개발본부',47],['상품관리본부',87],['베트남법인',4],['대표 직속',1],['그 외 조직',13]];
+(function(){ const mx=Math.max(...EMP.map(e=>e[1])); $('#emp-bars').replaceChildren(...EMP.map(([n,v])=>el('div',{class:'bar'},el('span',{class:'l'},n),el('span',{class:'tr'},el('span',{class:'f',style:`width:${v/mx*100}%`})),el('span',{class:'v'},nf(v))))); })();
+
+/* ---------- 12. Indong Vina ---------- */
+const VINA={
+ q:[64758,39813,68728,77917,67747,81766,83342,84154,80000,85000,85000,85000],
+ s:[509100,402333,508236,646780,584903,487254,1117852,1018416,1292426,704574,615300,604746],
+ p:[-134956,-152281,-118771,-86854,4743,-8534,173897,254346,129243,70457,3300,-7254]};
+(function(){
+  const Q=VINA.q.reduce((a,b)=>a+b,0), S=VINA.s.reduce((a,b)=>a+b,0), P=VINA.p.reduce((a,b)=>a+b,0);
+  $('#v-q').textContent=nf(Q)+' PCS'; $('#v-s').textContent='$'+nf(S); $('#v-r').textContent=pct(P/S*100,2); $('#v-r').style.color=P>=0?'var(--green)':'var(--red)';
+  // chart
+  const box=$('#vina-chart'); const W=560,H=130,m={l:44,r:8,t:8,b:20};
+  const mx=Math.max(...VINA.p.map(Math.abs)); const y=v=>m.t+(H-m.t-m.b)/2*(1-v/mx); const bw=(W-m.l-m.r)/12;
+  const s=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'인동비나 월별 영업이익 막대그래프'});
+  s.append(sv('line',{x1:m.l,x2:W-m.r,y1:y(0),y2:y(0),stroke:'#c3c9d2'}));
+  [mx,-mx].forEach(v=>{ const t=sv('text',{x:m.l-4,y:y(v)+4,'text-anchor':'end','font-size':9,fill:'#8a92a0'}); t.textContent=(v>0?'+':'-')+Math.round(Math.abs(v)/1000)+'K'; s.append(t); });
+  const tip=el('div',{class:'tip',hidden:''}); box.append(tip);
+  VINA.p.forEach((v,i)=>{ const x=m.l+i*bw+bw*.18; const r=sv('rect',{x,y:Math.min(y(v),y(0)),width:bw*.64,height:Math.abs(y(v)-y(0))||1,fill:v>=0?'#2f6fd6':'#d64545',opacity:i>=9?.45:1,rx:2,style:'cursor:pointer'});
+    r.addEventListener('mouseenter',()=>{ tip.replaceChildren(el('b',{},`${i+1}월${i>=9?' (추정)':''}`),`영업이익 $${nf(v)}`,el('br'),`영업이익률 ${pct(v/VINA.s[i]*100)}`); tip.hidden=false; const sc=box.clientWidth/W; let lx=(x+bw)*sc; if(lx+150>box.clientWidth) lx=x*sc-150; tip.style.left=lx+'px'; tip.style.top='0px'; });
+    r.addEventListener('mouseleave',()=>tip.hidden=true);
+    s.append(r); const t=sv('text',{x:x+bw*.32,y:H-6,'text-anchor':'middle','font-size':9,fill:'#8a92a0'}); t.textContent=(i+1)+'월'; s.append(t); });
+  box.append(s);
+  // table
+  const t=$('#vina-t'); const est=i=>i>=9;
+  t.append(el('thead',{},el('tr',{},el('th',{},'내용'),...months.map((mo,i)=>el('th',{style:est(i)?'background:#fde3d3':''},mo)),el('th',{},'합계'))));
+  const tb=el('tbody');
+  const row=(name,arr,fmt,tot,cls)=>{ const tr=el('tr',{},el('td',{class:'c',style:'font-weight:600'},name)); arr.forEach((v,i)=>{ const td=el('td',{class:'n'+(cls?' '+cls(v):''),style:est(i)?'background:#fff4ec':''},fmt(v)); tr.append(td); }); tr.append(el('td',{class:'n',style:'font-weight:700;background:var(--hl)'},tot)); tb.append(tr); };
+  row('생산량',VINA.q,v=>nf(v),nf(Q));
+  row('매출액',VINA.s,v=>'$'+nf(v),'$'+nf(S));
+  row('영업이익',VINA.p,v=>(v<0?'-$':'$')+nf(Math.abs(v)),'$'+nf(P),v=>v<0?'neg':'');
+  const rate=VINA.p.map((v,i)=>v/VINA.s[i]*100);
+  row('영업이익률',rate,v=>pct(v,0),pct(P/S*100,2),v=>v<0?'neg':'');
+  const tr=el('tr',{},el('td',{class:'c',style:'font-weight:600'},'BEP달성여부'));
+  VINA.p.forEach((v,i)=>tr.append(el('td',{class:'c',style:(est(i)?'background:#fff4ec;':'')+(v>=0?'color:var(--green);font-weight:600':'color:var(--red);font-weight:600')},v>=0?'달성':'미달성')));
+  tr.append(el('td',{class:'c',style:'background:var(--hl)'},`${VINA.p.filter(v=>v>=0).length}/12`)); tb.append(tr);
+  t.append(tb);
+})();
+})();
+</script>
+</body>
+</html>
