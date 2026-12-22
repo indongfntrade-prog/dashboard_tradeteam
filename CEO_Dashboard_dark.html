@@ -499,6 +499,8 @@ a.nt-t:hover{color:#a9c8ff;text-decoration:underline}
 .fxk-v strong{font-size:22px;font-weight:800;letter-spacing:-.01em}
 .fxk-v .u{font-size:12.5px;color:var(--muted)}
 .fxk-v .mavg{font-size:11.5px;color:var(--muted);margin-left:auto}
+.fxsrc{font-style:normal;font-size:10px;color:var(--muted);border:1px solid var(--line2);border-radius:3px;padding:0 5px;margin-left:auto}
+.fxsrc+.chg{margin-left:6px!important}
 .fxk-h .chg{margin-left:auto;font-size:13px;font-weight:800;flex:none}
 .fxk-h .chg.dn{color:#6ea8ff}.fxk-h .chg.up{color:var(--red)}
 .fxk svg{width:100%;height:auto;display:block}
@@ -1978,7 +1980,8 @@ $('#emp-zoom').onclick=()=>{
   let SM=null, kOn=new Set(KC.map(c=>c.k));
   // 일별 원화 환율 (외화 unit 단위당 원): 서울외국환중개 고시(smbs_history.json) 우선, 없으면 공개 일별 환율로 계산
   function series(c){
-    if(SM&&SM.dates&&SM.rates&&Array.isArray(SM.rates[c.k])){ const r=SM.rates[c.k]; const out=[]; SM.dates.forEach((d,i)=>{ let v=+r[i]; if(!(v>0)) return; if(c.k==='JPY'&&v<100) v*=100; if(c.k==='VND'&&v<1) v*=100; out.push([d,v]); }); if(out.length>20) return {pts:out,src:'smbs'}; }
+    const smk=SM&&SM.rates?[c.k,...(c.k==='CNY'?['CNH','RMB']:[])].find(k=>Array.isArray(SM.rates[k])&&SM.rates[k].some(v=>v>0)):null;
+    if(smk){ const r=SM.rates[smk]; const out=[]; SM.dates.forEach((d,i)=>{ let v=+r[i]; if(!(v>0)) return; if(c.k==='JPY'&&v<100) v*=100; if(c.k==='VND'&&v<1) v*=100; out.push([d,v]); }); if(out.length>20) return {pts:out,src:'smbs'}; }
     if(FXH&&FXH.usd&&FXH.usd.krw){ const a=FXH.usd; if(c.src!=='krw'&&!a[c.src]) return {pts:[],src:'api'};
       return {pts:FXH.dates.map((d,i)=>[d,c.src==='krw'?a.krw[i]:a.krw[i]/a[c.src][i]*c.unit]).filter(p=>isFinite(p[1])&&p[1]>0),src:'api'}; }
     return {pts:[],src:''};
@@ -2019,9 +2022,10 @@ $('#emp-zoom').onclick=()=>{
     kb.replaceChildren(); ub.replaceChildren();
     const res=KC.map(kcard); let srcs=new Set(res.map(r=>r.src).filter(Boolean)), lastD=res.map(r=>r.last).filter(Boolean).sort().pop();
     res.forEach((r,i)=>{ r.card.hidden=!kOn.has(KC[i].k); kb.append(r.card); });
-    const sm=srcs.has('smbs')&&!srcs.has('api');
-    w.closest('.mbox')&&(document.getElementById('m-title').textContent=sm?'외국환중개 고시 환율':'주요통화 환율');
-    st.textContent=(sm?'매매기준율 (서울외국환중개 고시)':srcs.size?'공개 일별 환율 기준 (서울외국환중개 고시 자료 수신 시 자동 전환)':'환율 데이터 수신 대기')+` · 최근 1년 월평균 · 최근 7 고시일 · 기준일 ${lastD||'—'}`;
+    const nSm=res.filter(r=>r.src==='smbs').length, apiK=KC.filter((c,i)=>res[i].src==='api').map(c=>c.k), sm=nSm>0&&nSm>=apiK.length;
+    res.forEach((r,i)=>{ if(sm&&r.src==='api'){ const h=r.card.querySelector('.fxk-h'); h&&h.insertBefore(el('em',{class:'fxsrc',title:'서울외국환중개 고시 자료에 이 통화가 없어 공개 일별 환율로 계산'},'공개 환율'),h.querySelector('.chg')); } });
+    document.getElementById('m-title').textContent=sm?'외국환중개 고시 환율':'주요통화 환율';
+    st.textContent=(sm?'매매기준율 (서울외국환중개 고시)'+(apiK.length?` · ${apiK.join('·')}는 공개 일별 환율`:''):srcs.size?'공개 일별 환율 기준 (서울외국환중개 고시 자료 수신 시 자동 전환)':'환율 데이터 수신 대기')+` · 최근 1년 월평균 · 최근 7 고시일 · 기준일 ${lastD||'—'}`;
     if(FXH&&FXH.dates&&FXH.dates.length) PAIRS.usd.forEach(p=>mini(ub,...p));
     else ub.append(el('p',{class:'note'},'환율 데이터가 아직 없습니다 · GitHub 자동 갱신 후 표시됩니다'));
   }
