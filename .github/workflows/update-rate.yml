@@ -98,14 +98,19 @@ jobs:
               for i, d in enumerate(old.get("dates", [])):
                   hist[d] = {k: old["rates"][k][i] for k in WANT if k in old.get("rates", {})}
           todo = [(today - dt.timedelta(days=k)) for k in range(0, 370)]
-          todo = [d.isoformat() for d in todo if d.weekday() < 5 and (d.isoformat() not in hist or d == today)]
-          for n, d in enumerate(todo[:80]):                 # 한 번에 최대 80일씩 채움(매시 실행되며 1년치 완성)
+          todo = [d.isoformat() for d in todo if d.weekday() < 5 and (d.isoformat() not in hist or d == today
+                  or not hist[d.isoformat()].get("CNY"))]      # 위안화가 빠진 날은 다시 받음
+          for n, d in enumerate(todo[:120]):                 # 한 번에 최대 80일씩 채움(매시 실행되며 1년치 완성)
               url = f"http://www.smbs.biz/Flash/TodayExRate_flash.jsp?tr_date={d}"
               try:
                   txt = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read().decode("euc-kr", "ignore")
               except Exception as e:
                   print("요청 실패", d, e); continue
               pairs = {k: float(v.replace(",", "")) for k, v in re.findall(r"([A-Z]{3})=([\d.,]+)", txt) if v.replace(",", "").replace(".", "").isdigit()}
+              if "CNY" not in pairs:                        # 위안화는 CNH 등 다른 코드로 고시될 수 있음
+                  for alt in ("CNH", "RMB"):
+                      if alt in pairs: pairs["CNY"] = pairs[alt]; break
+              if n == 0: print("고시 통화 코드:", sorted(pairs))
               row = {k: pairs[k] for k in WANT if k in pairs and pairs[k] > 0}
               if "USD" in row: hist[d] = row
               time.sleep(0.3)
